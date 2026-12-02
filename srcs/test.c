@@ -25,12 +25,12 @@ int main(void) {
 	for (int i = 0; i < 100000; i++) {
 		int sizes[6] = {42, 31, 921, 177, 19778, 159701};
 
-		unsigned int i = arc4random() % 6;
-		char *test = malloc(sizes[i]);
-		memset(test, 0, sizes[i]);
+		unsigned int j = arc4random() % 6;
+		char *test = malloc(sizes[j]);
+		memset(test, 0, sizes[j]);
 
-		i = arc4random() % 3;
-		if (i == 1)
+		j = arc4random() % 3;
+		if (j == 1)
 			free(test);
 	}
 

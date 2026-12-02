@@ -30,13 +30,17 @@ struct s_zone
 	uint64_t	reserved;
 	uint64_t	used;
 	uint64_t	amount;
+	void*		first_free;
 	t_page_size	page_size;
 };
 
 typedef struct s_tinychunk	t_tinychunk;
 struct s_tinychunk
 {
-	uint64_t	size;
+	union {
+		uint64_t		size;
+		t_tinychunk*	next;
+	};
 	t_zone*		zone;
 };
 
@@ -79,7 +83,9 @@ size_t align(size_t size) {
 
 
 // Zone
-t_zone*			newZone(size_t size);
+t_zone*	tinyZone(void);
+t_zone*	smallZone(void);
+t_zone*	largeZone(size_t size);
 
 static inline __attribute__((always_inline))
 void*	getFirstChunk(t_zone* zone) {
@@ -133,8 +139,7 @@ void*	getLargeChunkData(t_largechunk* chunk) {
 	return ((void *)((uint64_t)chunk + align(sizeof(t_largechunk))));
 }
 
-t_tinychunk*	findTinySpaceInZone(size_t size, t_zone* zone);
-t_tinychunk*	findTinySpace(size_t size, t_zone** zone);
+t_tinychunk*	findTinySpace(t_zone** zone);
 t_smallchunk*	findSmallSpaceInZone(size_t size, t_zone* zone);
 t_smallchunk*	findSmallSpace(size_t size, t_zone** zone);
 void*			claimTinyChunk(t_zone* zone, t_tinychunk* chunk, size_t size);
@@ -142,12 +147,14 @@ void*			claimSmallChunk(t_zone* zone, t_smallchunk* chunk, size_t size);
 void*			claimLargeChunk(t_zone* zone, t_largechunk* chunk, size_t size);
 
 
+// Malloc
 void	*malloc(size_t size);
 void	*calloc(size_t nmemb, size_t size);
 void	*realloc(void *ptr, size_t size);
 void	free(void* ptr);
 
 
+// Print
 void	show_alloc_mem();
 void	show_alloc_mem_ex();
 

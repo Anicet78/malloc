@@ -4,18 +4,16 @@ t_allocator malloc_singleton;
 
 void*	tinyAlloc(size_t size) {
 	t_zone*			zone;
-	t_tinychunk*	chunk = findTinySpace(size, &zone);
+	t_tinychunk*	chunk = findTinySpace(&zone);
 
 	if (chunk)
 		return (claimTinyChunk(zone, chunk, size));
 
-	zone = newZone(size);
+	zone = tinyZone();
 	if (!zone)
 		return (NULL);
 
-	chunk = findTinySpaceInZone(size, zone);
-	if (!chunk)
-		return (NULL);
+	chunk = getFirstChunk(zone);
 
 	return (claimTinyChunk(zone, chunk, size));
 }
@@ -27,7 +25,7 @@ void*	smallAlloc(size_t size) {
 	if (chunk)
 		return (claimSmallChunk(zone, chunk, size));
 
-	zone = newZone(size);
+	zone = smallZone();
 	if (!zone)
 		return (NULL);
 
@@ -39,7 +37,7 @@ void*	smallAlloc(size_t size) {
 }
 
 void*	largeAlloc(size_t size) {
-	t_zone* zone = newZone(size);
+	t_zone* zone = largeZone(size);
 	if (!zone)
 		return (NULL);
 

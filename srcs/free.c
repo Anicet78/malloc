@@ -26,7 +26,8 @@ void	freeTiny(t_tinychunk* chunk) {
 	zone->used -= getSize(chunk->size);
 	zone->amount--;
 
-	chunk->size = packVariables(0, false);
+	chunk->next = zone->first_free;
+	zone->first_free = chunk;
 }
 
 void	defragmentChunk(t_zone* zone, t_smallchunk* chunk) {
