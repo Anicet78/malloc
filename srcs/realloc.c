@@ -31,7 +31,7 @@ void*	growTiny(t_tinychunk* chunk, size_t size, size_t old_size) {
 	if (size > MALLOC_TINY_SIZE_LIMIT) {
 		void* newAlloc = malloc(size);
 		if (newAlloc)
-			ft_memcpy(newAlloc, getTinyChunkData(chunk), old_size);
+			memcpy(newAlloc, getTinyChunkData(chunk), old_size);
 		free(getTinyChunkData(chunk));
 		return (newAlloc);
 	}
@@ -45,7 +45,7 @@ void*	growSmall(t_smallchunk* chunk, size_t size, size_t old_size) {
 	if ((size > MALLOC_SMALL_SIZE_LIMIT) || (chunk->next && (uint64_t)chunk->next - (uint64_t)getSmallChunkData(chunk) < size)) {
 		void* newAlloc = malloc(size);
 		if (newAlloc)
-			ft_memcpy(newAlloc, getSmallChunkData(chunk), old_size);
+			memcpy(newAlloc, getSmallChunkData(chunk), old_size);
 		free(getSmallChunkData(chunk));
 		return (newAlloc);
 	}
@@ -56,7 +56,7 @@ void*	growSmall(t_smallchunk* chunk, size_t size, size_t old_size) {
 		if (((uint64_t)getFirstChunk(zone) + zone->size) - (uint64_t)getSmallChunkData(chunk) < size) {
 			void* newAlloc = malloc(size);
 			if (newAlloc)
-				ft_memcpy(newAlloc, getSmallChunkData(chunk), old_size);
+				memcpy(newAlloc, getSmallChunkData(chunk), old_size);
 			free(getSmallChunkData(chunk));
 			return (newAlloc);
 		}
@@ -74,7 +74,7 @@ void*	growLarge(t_largechunk* chunk, size_t size, size_t old_size) {
 	if (size > zone->size) {
 		void* newAlloc = malloc(size * 2);
 		if (newAlloc)
-			ft_memcpy(newAlloc, getLargeChunkData(chunk), old_size);
+			memcpy(newAlloc, getLargeChunkData(chunk), old_size);
 		free(getLargeChunkData(chunk));
 
 		t_largechunk* newChunk = newAlloc - align(sizeof(t_largechunk));

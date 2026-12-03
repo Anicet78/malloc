@@ -24,9 +24,8 @@ t_smallchunk*	findSmallSpaceInZone(size_t size, t_zone* zone) {
 	while (current_chunk) {
 		if (!isAllocated(current_chunk->size)) {
 			if (current_chunk->next) {
-				if ((uint64_t)current_chunk->next - (uint64_t)getSmallChunkData(current_chunk) >= size) {
+				if ((uint64_t)current_chunk->next - (uint64_t)getSmallChunkData(current_chunk) >= size)
 					return (current_chunk);
-				}
 			}
 			else if ((uint64_t)getZoneEnd(zone) - (uint64_t)getSmallChunkData(current_chunk) >= size){
 				return (current_chunk);

@@ -75,11 +75,9 @@ t_zone*	largeZone(size_t size) {
 	if (!zone_ptr)
 		return (NULL);
 
-
 	t_largechunk* chunk = getFirstChunk(zone_ptr);
 	chunk->size = setSize(chunk->size, size);
 	chunk->zone = zone_ptr;
-
 
 	insertZone(zone_ptr, &malloc_singleton.large);
 	initZone(zone_ptr, zone_size - ((uint64_t)chunk - (uint64_t)zone_ptr), LARGE);

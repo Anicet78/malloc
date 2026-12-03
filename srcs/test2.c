@@ -13,6 +13,6 @@ int main(void) {
 	test2[15] = 'C';
 	free(test);
 	free(test2);
-	show_alloc_mem();
+	// show_alloc_mem();
 	return 0;
 }
