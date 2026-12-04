@@ -14,7 +14,7 @@ SRC			= calloc.c chunks.c free.c malloc.c pages.c realloc.c show_ex.c show.c zon
 OBJ			= $(patsubst %.c, $(OBJ_DIR)/%.o, $(SRC))
 
 TEST_DIR	= tests
-TEST_SRC	= test.c
+TEST_SRC	= test5.c
 TEST_OBJ	= $(patsubst %.c, $(TEST_DIR)/%.o, $(TEST_SRC))
 TEST_NAME	= test_bin
 

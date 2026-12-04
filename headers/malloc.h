@@ -4,6 +4,7 @@
 # include "libft.h"
 # include "color.h"
 # include <sys/mman.h>
+# include <pthread.h>
 # include <stdalign.h>
 
 # define MALLOC_PAGE_SIZE sysconf(_SC_PAGESIZE)
@@ -62,15 +63,15 @@ struct s_largechunk
 
 typedef struct s_allocator
 {
-	t_zone*		tiny;
-	t_zone*		small;
-	t_zone*		large;
-	uint64_t	allocations;
-	uint64_t	free;
+	t_zone*			tiny;
+	t_zone*			small;
+	t_zone*			large;
+	uint64_t		allocations;
+	uint64_t		free;
 }	t_allocator;
 
 extern t_allocator malloc_singleton;
-
+extern pthread_mutex_t mallock;
 
 // Page
 void*	newRawPage(size_t size);
@@ -153,6 +154,7 @@ void	*calloc(size_t nmemb, size_t size);
 void	*realloc(void *ptr, size_t size);
 void	free(void* ptr);
 
+void*	exitM(void *ptr);
 
 // Print
 void	show_alloc_mem();

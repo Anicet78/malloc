@@ -1,6 +1,7 @@
 #include "malloc.h"
 
 t_allocator malloc_singleton;
+pthread_mutex_t mallock = PTHREAD_MUTEX_INITIALIZER;
 
 void*	tinyAlloc(size_t size) {
 	t_zone*			zone;
@@ -46,10 +47,18 @@ void*	largeAlloc(size_t size) {
 	return (claimLargeChunk(zone, chunk, size));
 }
 
+void*	exitM(void *ptr) {
+	// pthread_mutex_unlock(&mallock);
+	return (ptr);
+}
+
 void*	malloc(size_t size) {
+
+	// pthread_mutex_lock(&mallock);
+
 	if (size <= MALLOC_TINY_SIZE_LIMIT)
-		return (tinyAlloc(size));
+		return (exitM(tinyAlloc(size)));
 	else if (size <= MALLOC_SMALL_SIZE_LIMIT)
-		return (smallAlloc(size));
-	return (largeAlloc(size));
+		return (exitM(smallAlloc(size)));
+	return (exitM(largeAlloc(size)));
 }

@@ -93,7 +93,9 @@ void	free(void* ptr) {
 	if (ptr == NULL)
 		return ;
 
-	t_zone*		zone = (t_zone *)(*(uint64_t *)(ptr - 8));
+	// pthread_mutex_lock(&mallock);
+
+	t_zone* zone = (t_zone *)(*(uint64_t *)(ptr - 8));
 
 	if (zone->page_size == TINY)
 		freeTiny(ptr - align(sizeof(t_tinychunk)));
@@ -101,4 +103,6 @@ void	free(void* ptr) {
 		freeSmall(ptr - align(sizeof(t_smallchunk)));
 	else
 		freeLarge(ptr - align(sizeof(t_largechunk)));
+
+	// pthread_mutex_unlock(&mallock);
 }
