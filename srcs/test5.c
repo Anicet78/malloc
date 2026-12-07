@@ -9,12 +9,20 @@ void* routine(void * data) {
 
 	void* lastAlloc = NULL;
 
-	for (int i = 0; i < 2000; i++) {
-		unsigned int action = arc4random() % 2;
-		if (action == 0)
-			lastAlloc = malloc(arc4random() % 100000);
-		else if (action == 1)
+	for (int i = 0; i < 500; i++) {
+		unsigned int action = arc4random() % 7;
+		if (action == 0 || action == 1)
+			lastAlloc = malloc(arc4random() % 10000);
+		else if (action == 2 || action == 3) {
 			free(lastAlloc);
+			lastAlloc = NULL;
+		}
+		else if (action == 4)
+			lastAlloc = realloc(lastAlloc, arc4random() % 64);
+		else if (action == 5)
+			lastAlloc = realloc(lastAlloc, arc4random() % 8192);
+		else if (action == 6)
+			lastAlloc = realloc(lastAlloc, arc4random() % 16000);
 	}
 
 	return (NULL);
@@ -22,7 +30,7 @@ void* routine(void * data) {
 
 int main(void) {
 	pthread_t thread;
-	for (int i = 0; i < 1000; i++) {
+	for (int i = 0; i < 200; i++) {
 		pthread_create(&thread, NULL, &routine, NULL);
 	}
 }

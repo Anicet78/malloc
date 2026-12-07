@@ -93,7 +93,7 @@ void	free(void* ptr) {
 	if (ptr == NULL)
 		return ;
 
-	// pthread_mutex_lock(&mallock);
+	pthread_mutex_lock(&mallock);
 
 	t_zone* zone = (t_zone *)(*(uint64_t *)(ptr - 8));
 
@@ -104,5 +104,5 @@ void	free(void* ptr) {
 	else
 		freeLarge(ptr - align(sizeof(t_largechunk)));
 
-	// pthread_mutex_unlock(&mallock);
+	pthread_mutex_unlock(&mallock);
 }

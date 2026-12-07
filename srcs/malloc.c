@@ -48,13 +48,13 @@ void*	largeAlloc(size_t size) {
 }
 
 void*	exitM(void *ptr) {
-	// pthread_mutex_unlock(&mallock);
+	pthread_mutex_unlock(&mallock);
 	return (ptr);
 }
 
 void*	malloc(size_t size) {
 
-	// pthread_mutex_lock(&mallock);
+	pthread_mutex_lock(&mallock);
 
 	if (size <= MALLOC_TINY_SIZE_LIMIT)
 		return (exitM(tinyAlloc(size)));
