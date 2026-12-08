@@ -16,7 +16,7 @@ t_tinychunk*	findTinySpace(t_zone** zone) {
 }
 
 t_smallchunk*	findSmallSpaceInZone(size_t size, t_zone* zone) {
-	if (zone->reserved + align(sizeof(t_smallchunk)) + size > zone->size)
+	if (zone->reserved + align(sizeof(t_smallchunk)) + align(size) > zone->size)
 		return (NULL);
 
 	t_smallchunk* current_chunk = getFirstChunk(zone);
@@ -39,6 +39,7 @@ t_smallchunk*	findSmallSpaceInZone(size_t size, t_zone* zone) {
 			new_chunk->previous = current_chunk;
 			new_chunk->size = packVariables(0, false);
 			new_chunk->zone = zone;
+			((t_smallchunk *)getFirstChunk(zone))->previous = new_chunk;
 		}
 
 		current_chunk = current_chunk->next;

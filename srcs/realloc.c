@@ -22,9 +22,11 @@ void*	shrinkLarge(t_largechunk* chunk, size_t size) {
 void*	shrink(void *ptr, size_t size, size_t old_size) {
 	pthread_mutex_lock(&mallock);
 
-	if (old_size <= MALLOC_TINY_SIZE_LIMIT)
+	t_zone* zone = (t_zone *)(*(uint64_t *)(ptr - 8));
+
+	if (zone->page_size == TINY)
 		return (exitM(shrinkTiny(ptr - align(sizeof(t_tinychunk)), size, old_size)));
-	else if (old_size <= MALLOC_SMALL_SIZE_LIMIT)
+	else if (zone->page_size == SMALL)
 		return (exitM(shrinkSmall(ptr - align(sizeof(t_smallchunk)), size, old_size)));
 	return (exitM(shrinkLarge(ptr - align(sizeof(t_largechunk)), size)));
 }
@@ -60,7 +62,7 @@ void*	growSmall(t_smallchunk* chunk, size_t size, size_t old_size) {
 	if (!chunk->next) {
 		t_zone* zone = chunk->zone;
 
-		if (((uint64_t)getFirstChunk(zone) + zone->size) - (uint64_t)getSmallChunkData(chunk) < size) {
+		if ((uint64_t)getZoneEnd(zone) - (uint64_t)getSmallChunkData(chunk) < size) {
 			pthread_mutex_unlock(&mallock);
 			void* newAlloc = malloc(size);
 			if (newAlloc)
@@ -101,9 +103,11 @@ void*	growLarge(t_largechunk* chunk, size_t size, size_t old_size) {
 }
 
 void*	grow(void *ptr, size_t size, size_t old_size) {
-	if (old_size <= MALLOC_TINY_SIZE_LIMIT)
+	t_zone* zone = (t_zone *)(*(uint64_t *)(ptr - 8));
+
+	if (zone->page_size == TINY)
 		return (growTiny(ptr - align(sizeof(t_tinychunk)), size, old_size));
-	else if (old_size <= MALLOC_SMALL_SIZE_LIMIT)
+	else if (zone->page_size == SMALL)
 		return (growSmall(ptr - align(sizeof(t_smallchunk)), size, old_size));
 	return (exitM(growLarge(ptr - align(sizeof(t_largechunk)), size, old_size)));
 }

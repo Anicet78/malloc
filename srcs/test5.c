@@ -24,13 +24,18 @@ void* routine(void * data) {
 		else if (action == 6)
 			lastAlloc = realloc(lastAlloc, arc4random() % 16000);
 	}
+	free(lastAlloc);
 
 	return (NULL);
 }
 
 int main(void) {
-	pthread_t thread;
+	pthread_t threads[200];
 	for (int i = 0; i < 200; i++) {
-		pthread_create(&thread, NULL, &routine, NULL);
+		if (pthread_create(&threads[i], NULL, &routine, NULL) != 0)
+			return (1);
 	}
+	for (int i = 0; i < 200; i++)
+		pthread_join(threads[i], NULL);
+	return (0);
 }
