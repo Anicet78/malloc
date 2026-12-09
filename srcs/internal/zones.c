@@ -1,6 +1,6 @@
-#include "malloc.h"
+#include "malloc_internal.h"
 
-void	initZone(t_zone* zone, uint64_t size, t_page_size page_size) {
+static void	initZone(t_zone* zone, uint64_t size, t_page_size page_size) {
 	zone->size = size;
 	zone->reserved = 0;
 	zone->used = 0;
@@ -8,7 +8,7 @@ void	initZone(t_zone* zone, uint64_t size, t_page_size page_size) {
 	zone->page_size = page_size;
 }
 
-void	insertZone(t_zone* zone_ptr, t_zone** zone_list) {
+static void	insertZone(t_zone* zone_ptr, t_zone** zone_list) {
 	if (*zone_list == NULL) {
 		*zone_list = zone_ptr;
 		zone_ptr->previous = zone_ptr;
@@ -31,7 +31,7 @@ t_zone*	tinyZone(void) {
 
 	t_tinychunk*	chunk = getFirstChunk(zone_ptr);
 	t_tinychunk*	zone_limit = (t_tinychunk *)((uint64_t)zone_ptr + (zone_size));
-	uint64_t		chunk_size = align(sizeof(t_tinychunk)) + MALLOC_TINY_SIZE_LIMIT;
+	uint64_t		chunk_size = align(sizeof(t_tinychunk)) + align(MALLOC_TINY_SIZE_LIMIT);
 
 	zone_ptr->first_free = chunk;
 	while ((t_tinychunk *)((uint64_t)chunk + 2*chunk_size) <= zone_limit) {
@@ -41,7 +41,7 @@ t_zone*	tinyZone(void) {
 	chunk->next = NULL;
 
 	insertZone(zone_ptr, &malloc_singleton.tiny);
-	initZone(zone_ptr, zone_size - ((uint64_t)chunk - (uint64_t)zone_ptr), TINY);
+	initZone(zone_ptr, zone_size - ((uint64_t)getFirstChunk(zone_ptr) - (uint64_t)zone_ptr), TINY);
 
 	return (zone_ptr);
 }

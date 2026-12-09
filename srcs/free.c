@@ -1,6 +1,6 @@
-#include "malloc.h"
+#include "malloc_internal.h"
 
-void	deleteZone(t_zone* zone, t_zone** zone_list) {
+static void	deleteZone(t_zone* zone, t_zone** zone_list) {
 	if (zone->previous->next)
 		zone->previous->next = zone->next;
 	if (zone->next)
@@ -14,7 +14,7 @@ void	deleteZone(t_zone* zone, t_zone** zone_list) {
 	munmap(zone, calcPageSize(align(sizeof(t_zone)) + zone->size));
 }
 
-void	freeTiny(t_tinychunk* chunk) {
+static void	freeTiny(t_tinychunk* chunk) {
 	t_zone* zone = chunk->zone;
 
 	if (zone->amount <= 1) {
@@ -22,7 +22,7 @@ void	freeTiny(t_tinychunk* chunk) {
 		return ;
 	}
 
-	zone->reserved -= align(sizeof(t_tinychunk)) + MALLOC_TINY_SIZE_LIMIT;
+	zone->reserved -= align(sizeof(t_tinychunk)) + align(MALLOC_TINY_SIZE_LIMIT);
 	zone->used -= getSize(chunk->size);
 	zone->amount--;
 
@@ -30,7 +30,7 @@ void	freeTiny(t_tinychunk* chunk) {
 	zone->first_free = chunk;
 }
 
-void	defragmentChunk(t_zone* zone, t_smallchunk* chunk) {
+static void	defragmentChunk(t_zone* zone, t_smallchunk* chunk) {
 	if (!chunk->next) {
 		return ;
 	}
@@ -65,7 +65,7 @@ void	defragmentChunk(t_zone* zone, t_smallchunk* chunk) {
 	}
 }
 
-void	freeSmall(t_smallchunk* chunk) {
+static void	freeSmall(t_smallchunk* chunk) {
 	t_zone* zone = chunk->zone;
 
 	if (zone->amount <= 1) {
@@ -85,7 +85,7 @@ void	freeSmall(t_smallchunk* chunk) {
 	chunk->size = packVariables(0, false);
 }
 
-void	freeLarge(t_largechunk* chunk) {
+static void	freeLarge(t_largechunk* chunk) {
 	deleteZone(chunk->zone, &malloc_singleton.large);
 }
 

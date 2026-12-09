@@ -1,9 +1,9 @@
-#include "malloc.h"
+#include "malloc_internal.h"
 
 t_allocator malloc_singleton;
 pthread_mutex_t mallock = PTHREAD_MUTEX_INITIALIZER;
 
-void*	tinyAlloc(size_t size) {
+static void*	tinyAlloc(size_t size) {
 	t_zone*			zone;
 	t_tinychunk*	chunk = findTinySpace(&zone);
 
@@ -19,7 +19,7 @@ void*	tinyAlloc(size_t size) {
 	return (claimTinyChunk(zone, chunk, size));
 }
 
-void*	smallAlloc(size_t size) {
+static void*	smallAlloc(size_t size) {
 	t_zone*			zone;
 	t_smallchunk*	chunk = findSmallSpace(size, &zone);
 
@@ -37,7 +37,7 @@ void*	smallAlloc(size_t size) {
 	return (claimSmallChunk(zone, chunk, size));
 }
 
-void*	largeAlloc(size_t size) {
+static void*	largeAlloc(size_t size) {
 	t_zone* zone = largeZone(size);
 	if (!zone)
 		return (NULL);
@@ -45,11 +45,6 @@ void*	largeAlloc(size_t size) {
 	t_largechunk* chunk = getFirstChunk(zone);
 
 	return (claimLargeChunk(zone, chunk, size));
-}
-
-void*	exitM(void *ptr) {
-	pthread_mutex_unlock(&mallock);
-	return (ptr);
 }
 
 void*	malloc(size_t size) {

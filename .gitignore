@@ -10,7 +10,7 @@ tests
 *.so
 
 # Binaries
-test_bin
+test
 a.out
 
 # Valgrind

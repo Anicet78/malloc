@@ -1,4 +1,4 @@
-#include "malloc.h"
+#include "malloc_internal.h"
 
 static void	printTiny(uint64_t* total_allocations, uint64_t* total_bytes) {
 	t_zone*		current_zone = malloc_singleton.tiny;

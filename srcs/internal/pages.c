@@ -1,4 +1,4 @@
-#include "malloc.h"
+#include "malloc_internal.h"
 
 size_t	calcPageSize(size_t size) {
 	const bool		not_divisible = size % MALLOC_PAGE_SIZE != 0;

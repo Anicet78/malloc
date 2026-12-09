@@ -1,4 +1,4 @@
-#include "malloc.h"
+#include "malloc_internal.h"
 
 t_tinychunk*	findTinySpace(t_zone** zone) {
 	t_zone*		current_zone = malloc_singleton.tiny;
@@ -71,14 +71,14 @@ void*	claimTinyChunk(t_zone* zone, t_tinychunk* chunk, size_t size) {
 	chunk->size = packVariables(size, true);;
 	chunk->zone = zone;
 
-	zone->reserved += align(sizeof(t_tinychunk)) + MALLOC_TINY_SIZE_LIMIT;
+	zone->reserved += align(sizeof(t_tinychunk)) + align(MALLOC_TINY_SIZE_LIMIT);
 	zone->used += size;
 	zone->amount++;
 
 	return (getTinyChunkData(chunk));
 }
 
-void	fragmentSmallChunk(t_zone* zone, t_smallchunk* chunk, uint64_t full_size) {
+static void	fragmentSmallChunk(t_zone* zone, t_smallchunk* chunk, uint64_t full_size) {
 	if (!chunk->next)
 		return ;
 
