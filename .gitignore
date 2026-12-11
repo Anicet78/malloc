@@ -3,7 +3,6 @@
 
 # Objects
 objs
-tests
 
 # Libs
 *.a

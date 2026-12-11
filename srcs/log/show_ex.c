@@ -1,5 +1,111 @@
 #include "malloc_internal.h"
 
+#define W 96
+
+static void rep(const char *s, int n) {
+	while (n-- > 0)
+		ft_printf("%s", s);
+}
+
+static void left(int depth)  { rep("║ ", depth); }
+static void right(int depth) { rep(" ║", depth); ft_printf("\n"); }
+
+static void box_open(int depth, const char *fmt, ...) {
+	char	title[256] = "";
+	va_list ap;
+
+	if (fmt) {
+		va_start(ap, fmt);
+		vsnprintf(title, sizeof(title), fmt, ap);
+		va_end(ap);
+	}
+
+	int inner	= W - 4 * depth - 2;
+	int tlen	= title[0] ? (int)strlen(title) + 2 : 0;
+	int l		= (inner - tlen) / 2;
+	int r		= inner - tlen - l;
+
+	if (l < 0) {
+		title[inner - 2] = '\0';
+		tlen = inner;
+		l = 0;
+		r = 0;
+	}
+
+	left(depth);
+	ft_printf("╔");
+	rep("═", l);
+	if (title[0])
+		ft_printf(" %s ", title);
+	rep("═", r);
+	ft_printf("╗");
+	right(depth);
+}
+
+static void box_close(int depth) {
+	left(depth);
+	ft_printf("╚");
+	rep("═", W - 4 * depth - 2);
+	ft_printf("╝");
+	right(depth);
+}
+
+void box_line(int depth, const char *fmt, ...) {
+	char	buf[512];
+	int		width = W - 4 * depth;
+	int		len;
+	va_list ap;
+
+	va_start(ap, fmt);
+	vsnprintf(buf, sizeof(buf), fmt, ap);
+	va_end(ap);
+
+	len = (int)strlen(buf);
+	if (len > width) {
+		buf[width] = '\0';
+		len = width;
+	}
+
+	left(depth);
+	ft_printf("%s", buf);
+	rep(" ", width - len);
+	right(depth);
+}
+
+void	box_print_memory(int depth, void *addr, size_t size)
+{
+	unsigned char	*p = addr;
+	char			line[128];
+	size_t			i = 0;
+	size_t			j;
+	int				n;
+
+	while (p && i < size)
+	{
+		n = snprintf(line, sizeof(line), "0x%016lx: ", (unsigned long)(p + i));
+		j = 0;
+		while (j < 16)
+		{
+			if (i + j + 1 < size)
+				n += snprintf(line + n, sizeof(line) - n, "%02x%02x ", p[i + j], p[i + j + 1]);
+			else if (i + j < size)
+				n += snprintf(line + n, sizeof(line) - n, "%02x   ", p[i + j]);
+			else
+				n += snprintf(line + n, sizeof(line) - n, "     ");
+			j += 2;
+		}
+		j = 0;
+		while (j < 16 && i + j < size)
+		{
+			line[n++] = ft_isprint(p[i + j]) ? p[i + j] : '.';
+			j++;
+		}
+		line[n] = '\0';
+		box_line(depth, "%s", line);
+		i += 16;
+	}
+}
+
 static void	printTiny(uint64_t* total_allocations, uint64_t* total_bytes) {
 	t_zone*		current_zone = malloc_singleton.tiny;
 	uint64_t	zone_index = 1;
@@ -7,10 +113,14 @@ static void	printTiny(uint64_t* total_allocations, uint64_t* total_bytes) {
 	if (!current_zone)
 		return ;
 
-	ft_printf("%s=========== TINY ===========%s\n\n", COLOR_YELLOW, COLOR_NC);
+	box_open(1, "TINY");
 
 	while (current_zone) {
-		ft_printf("%s---------- Zone %d ----------%s\nSize: %lu\nReserved: %lu\nUsed: %lu\nAllocation amount: %lu\n\n", COLOR_LIGHT_GRAY, zone_index, COLOR_NC, current_zone->size, current_zone->reserved, current_zone->used, current_zone->amount);
+		box_open(2, "ZONE: %d", zone_index);
+		box_line(3, "Size: %lu", current_zone->size);
+		box_line(3, "Reserved: %lu", current_zone->reserved);
+		box_line(3, "Used: %lu", current_zone->used);
+		box_line(3, "Allocation amount: %lu", current_zone->amount);
 
 		t_tinychunk*	current_chunk = getFirstChunk(current_zone);
 		t_tinychunk*	zone_limit = (void *)(current_chunk) + current_zone->size;
@@ -22,19 +132,23 @@ static void	printTiny(uint64_t* total_allocations, uint64_t* total_bytes) {
 		while (current_chunk < zone_limit) {
 
 			if (isAllocated(current_chunk->size)) {
-				ft_printf("%s########## CHUNK ###########%s\n", COLOR_LIGHT_BLUE, COLOR_NC);
-				ft_printf("Status: %sALLOCATED%s\n",COLOR_LIGHT_RED, COLOR_NC);
-				ft_printf("Size: %lu\n", getSize(current_chunk->size));
-				ft_printf("%s~~~~~~~~~~~ DATA ~~~~~~~~~~~%s\n", COLOR_LIGHT_GRAY, COLOR_NC);
-				ft_print_memory((void *)align((uint64_t)current_chunk + sizeof(t_tinychunk)), getSize(current_chunk->size));
-				ft_printf("\n");
+				box_open(3, "CHUNK");
+				box_line(4, "Status: ALLOCATED");
+				box_line(4, "Size: %lu", getSize(current_chunk->size));
+				box_open(4, "DATA");
+				box_print_memory(5, (void *)align((uint64_t)current_chunk + sizeof(t_tinychunk)), getSize(current_chunk->size));
+				box_close(4);
+				box_close(3);
 			}
 			current_chunk = (t_tinychunk *)((uint64_t)current_chunk + chunk_size);
 		}
 
+		box_close(2);
+
 		zone_index++;
 		current_zone = current_zone->next;
 	}
+	box_close(1);
 }
 
 static void	printSmall(uint64_t* total_allocations, uint64_t* total_bytes) {
@@ -45,10 +159,14 @@ static void	printSmall(uint64_t* total_allocations, uint64_t* total_bytes) {
 	t_zone*		current_zone = first_zone;
 	uint64_t	zone_index = 1;
 
-	ft_printf("%s=========== SMALL ===========%s\n\n", COLOR_YELLOW, COLOR_NC);
+	box_open(1, "SMALL");
 
 	while (current_zone != first_zone || zone_index == 1) {
-		ft_printf("%s---------- Zone %d ----------%s\nSize: %lu\nReserved: %lu\nUsed: %lu\nAllocation amount: %lu\n\n", COLOR_LIGHT_GRAY, zone_index, COLOR_NC, current_zone->size, current_zone->reserved, current_zone->used, current_zone->amount);
+		box_open(2, "ZONE: %d", zone_index);
+		box_line(3, "Size: %lu", current_zone->size);
+		box_line(3, "Reserved: %lu", current_zone->reserved);
+		box_line(3, "Used: %lu", current_zone->used);
+		box_line(3, "Allocation amount: %lu", current_zone->amount);
 
 		t_smallchunk*	current_chunk = getFirstChunk(current_zone);
 
@@ -56,24 +174,28 @@ static void	printSmall(uint64_t* total_allocations, uint64_t* total_bytes) {
 		(*total_allocations) += current_zone->amount;
 
 		while (current_chunk) {
-			ft_printf("%s########## CHUNK ###########%s\n", COLOR_LIGHT_BLUE, COLOR_NC);
+			box_open(3, "CHUNK");
 
 			if (isAllocated(current_chunk->size)) {
-				ft_printf("Status: %sALLOCATED%s\n",COLOR_LIGHT_RED, COLOR_NC);
-				ft_printf("Size: %lu\n", getSize(current_chunk->size));
-				ft_printf("%s~~~~~~~~~~~ DATA ~~~~~~~~~~~%s\n", COLOR_LIGHT_GRAY, COLOR_NC);
-				ft_print_memory((void *)align((uint64_t)current_chunk + sizeof(t_tinychunk)), getSize(current_chunk->size));
-				ft_printf("\n");
+				box_line(4, "Status: ALLOCATED");
+				box_line(4, "Size: %lu", getSize(current_chunk->size));
+				box_open(4, "DATA");
+				box_print_memory(5, (void *)align((uint64_t)current_chunk + sizeof(t_smallchunk)), getSize(current_chunk->size));
+				box_close(4);
 			}
 			else {
-				ft_printf("Status: %sFREE%s\n\n", COLOR_LIGHT_GREEN, COLOR_NC);
+				box_line(4, "Status: FREE");
 			}
+			box_close(3);
 			current_chunk = current_chunk->next;
 		}
+
+		box_close(2);
 
 		zone_index++;
 		current_zone = current_zone->previous;
 	}
+	box_close(1);
 }
 
 static void	printLarge(uint64_t* total_allocations, uint64_t* total_bytes) {
@@ -84,30 +206,33 @@ static void	printLarge(uint64_t* total_allocations, uint64_t* total_bytes) {
 	t_zone*		current_zone = first_zone;
 	uint64_t	zone_index = 1;
 
-	ft_printf("%s=========== LARGE ===========%s\n\n", COLOR_YELLOW, COLOR_NC);
+	box_open(1, "LARGE");
 
 	while (current_zone != first_zone || zone_index == 1) {
-		ft_printf("%s---------- Zone %d ----------%s\nSize: %lu\nReserved: %lu\nUsed: %lu\nAllocation amount: %lu\n\n", COLOR_LIGHT_GRAY, zone_index, COLOR_NC, current_zone->size, current_zone->reserved, current_zone->used, current_zone->amount);
+		box_open(2, "ZONE: %d", zone_index);
 
 		t_largechunk* current_chunk = getFirstChunk(current_zone);
 
 		(*total_bytes) += current_zone->used;
 		(*total_allocations) += current_zone->amount;
 
-		ft_printf("%s########## CHUNK ###########%s\n", COLOR_LIGHT_BLUE, COLOR_NC);
-		ft_printf("Status: %sALLOCATED%s\n",COLOR_LIGHT_RED, COLOR_NC);
-		ft_printf("Size: %lu\n", getSize(current_chunk->size));
-		ft_printf("%s~~~~~~~~~~~ DATA ~~~~~~~~~~~%s\n", COLOR_LIGHT_GRAY, COLOR_NC);
-		ft_print_memory((void *)align((uint64_t)current_chunk + sizeof(t_tinychunk)), getSize(current_chunk->size));
-		ft_printf("\n");
+		box_open(3, "CHUNK");
+		box_line(4, "Status: ALLOCATED");
+		box_line(4, "Size: %lu", getSize(current_chunk->size));
+		box_open(4, "DATA");
+		box_print_memory(5, (void *)align((uint64_t)current_chunk + sizeof(t_largechunk)), getSize(current_chunk->size));
+		box_close(4);
+		box_close(3);
+		box_close(2);
 
 		zone_index++;
 		current_zone = current_zone->previous;
 	}
+	box_close(1);
 }
 
 void	show_alloc_mem_ex() {
-	ft_printf("\n%s<<<<<<<<<< MALLOC >>>>>>>>>>%s\n\n\n", COLOR_LIGHT_PURPLE, COLOR_NC);
+	box_open(0, "MALLOC");
 
 	uint64_t total_allocations = 0;
 	uint64_t total_bytes = 0;
@@ -121,5 +246,7 @@ void	show_alloc_mem_ex() {
 		return ;
 	}
 
-	ft_printf("%lu allocation%s\n", total_allocations, total_allocations == 1 ? "" : "s");
+	box_line(1, "%lu allocation%s", total_allocations, total_allocations == 1 ? "" : "s");
+
+	box_close(0);
 }
