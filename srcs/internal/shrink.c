@@ -3,6 +3,7 @@
 static void*	shrinkTiny(t_tinychunk* chunk, size_t size, size_t old_size) {
 	chunk->size = setSize(chunk->size, size);
 	chunk->zone->used -= old_size - size;
+	malloc_singleton.free++;
 	return (getTinyChunkData(chunk));
 }
 
@@ -10,12 +11,14 @@ static void*	shrinkSmall(t_smallchunk* chunk, size_t size, size_t old_size) {
 	chunk->size = setSize(chunk->size, size);
 	chunk->zone->reserved = chunk->zone->reserved - align(old_size) + align(size);
 	chunk->zone->used -= old_size - size;
+	malloc_singleton.free++;
 	return (getSmallChunkData(chunk));
 }
 
 static void*	shrinkLarge(t_largechunk* chunk, size_t size) {
 	chunk->size = setSize(chunk->size, size);
 	chunk->zone->used = size;
+	malloc_singleton.free++;
 	return (getLargeChunkData(chunk));
 }
 

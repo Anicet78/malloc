@@ -104,5 +104,6 @@ void	free(void* ptr) {
 	else
 		freeLarge(ptr - align(sizeof(t_largechunk)));
 
+	malloc_singleton.free++;
 	pthread_mutex_unlock(&mallock);
 }

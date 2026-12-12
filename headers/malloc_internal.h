@@ -92,7 +92,7 @@ t_zone*	largeZone(size_t size);
 
 static inline __attribute__((always_inline))
 void*	getFirstChunk(t_zone* zone) {
-	return ((uint64_t)zone + (void *)align(sizeof(t_zone)));
+	return ((char *)zone + align(sizeof(t_zone)));
 }
 
 static inline __attribute__((always_inline))

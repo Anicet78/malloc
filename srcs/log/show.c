@@ -91,7 +91,7 @@ static void	printLarge(uint64_t* total_bytes) {
 }
 
 void	show_alloc_mem() {
-	ft_printf("\n%s<<<<<<<<<< MALLOC >>>>>>>>>>%s\n\n", COLOR_LIGHT_PURPLE, COLOR_NC);
+	ft_printf("HEAP SUMMARY\n");
 
 	pthread_mutex_lock(&mallock);
 
@@ -103,5 +103,5 @@ void	show_alloc_mem() {
 
 	pthread_mutex_unlock(&mallock);
 
-	ft_printf("Total : %lu byte%s\n\n", total_bytes, total_bytes <= 1 ? "" : "s");
+	ft_printf("Total : %lu byte%s\n", total_bytes, total_bytes <= 1 ? "" : "s");
 }

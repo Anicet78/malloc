@@ -107,16 +107,17 @@ void	box_print_memory(int depth, void *addr, size_t size)
 }
 
 static void	printTiny(uint64_t* total_allocations, uint64_t* total_bytes) {
-	t_zone*		current_zone = malloc_singleton.tiny;
-	uint64_t	zone_index = 1;
-
-	if (!current_zone)
+	if (!malloc_singleton.tiny)
 		return ;
+
+	sort(&malloc_singleton.tiny);
+
+	t_zone* current_zone = malloc_singleton.tiny;
 
 	box_open(1, "TINY");
 
 	while (current_zone) {
-		box_open(2, "ZONE: %d", zone_index);
+		box_open(2, "ZONE");
 		box_line(3, "Size: %lu", current_zone->size);
 		box_line(3, "Reserved: %lu", current_zone->reserved);
 		box_line(3, "Used: %lu", current_zone->used);
@@ -135,9 +136,9 @@ static void	printTiny(uint64_t* total_allocations, uint64_t* total_bytes) {
 				box_open(3, "CHUNK");
 				box_line(4, "Status: ALLOCATED");
 				box_line(4, "Size: %lu", getSize(current_chunk->size));
-				box_open(4, "DATA");
-				box_print_memory(5, (void *)align((uint64_t)current_chunk + sizeof(t_tinychunk)), getSize(current_chunk->size));
-				box_close(4);
+				// box_open(4, "DATA");
+				// box_print_memory(5, (void *)align((uint64_t)current_chunk + sizeof(t_tinychunk)), getSize(current_chunk->size));
+				// box_close(4);
 				box_close(3);
 			}
 			current_chunk = (t_tinychunk *)((uint64_t)current_chunk + chunk_size);
@@ -145,7 +146,6 @@ static void	printTiny(uint64_t* total_allocations, uint64_t* total_bytes) {
 
 		box_close(2);
 
-		zone_index++;
 		current_zone = current_zone->next;
 	}
 	box_close(1);
@@ -155,14 +155,14 @@ static void	printSmall(uint64_t* total_allocations, uint64_t* total_bytes) {
 	if (!malloc_singleton.small)
 		return ;
 
-	t_zone*		first_zone = malloc_singleton.small->previous;
-	t_zone*		current_zone = first_zone;
-	uint64_t	zone_index = 1;
+	sort(&malloc_singleton.small);
 
-	box_open(1, "SMALL");
+	t_zone* current_zone = malloc_singleton.small;
 
-	while (current_zone != first_zone || zone_index == 1) {
-		box_open(2, "ZONE: %d", zone_index);
+	box_open(1, "MEDIUM");
+
+	while (current_zone) {
+		box_open(2, "ZONE");
 		box_line(3, "Size: %lu", current_zone->size);
 		box_line(3, "Reserved: %lu", current_zone->reserved);
 		box_line(3, "Used: %lu", current_zone->used);
@@ -179,9 +179,9 @@ static void	printSmall(uint64_t* total_allocations, uint64_t* total_bytes) {
 			if (isAllocated(current_chunk->size)) {
 				box_line(4, "Status: ALLOCATED");
 				box_line(4, "Size: %lu", getSize(current_chunk->size));
-				box_open(4, "DATA");
-				box_print_memory(5, (void *)align((uint64_t)current_chunk + sizeof(t_smallchunk)), getSize(current_chunk->size));
-				box_close(4);
+				// box_open(4, "DATA");
+				// box_print_memory(5, (void *)align((uint64_t)current_chunk + sizeof(t_smallchunk)), getSize(current_chunk->size));
+				// box_close(4);
 			}
 			else {
 				box_line(4, "Status: FREE");
@@ -192,8 +192,7 @@ static void	printSmall(uint64_t* total_allocations, uint64_t* total_bytes) {
 
 		box_close(2);
 
-		zone_index++;
-		current_zone = current_zone->previous;
+		current_zone = current_zone->next;
 	}
 	box_close(1);
 }
@@ -202,14 +201,14 @@ static void	printLarge(uint64_t* total_allocations, uint64_t* total_bytes) {
 	if (!malloc_singleton.large)
 		return ;
 
-	t_zone*		first_zone = malloc_singleton.large->previous;
-	t_zone*		current_zone = first_zone;
-	uint64_t	zone_index = 1;
+	sort(&malloc_singleton.large);
+
+	t_zone*		current_zone = malloc_singleton.large;
 
 	box_open(1, "LARGE");
 
-	while (current_zone != first_zone || zone_index == 1) {
-		box_open(2, "ZONE: %d", zone_index);
+	while (current_zone) {
+		box_open(2, "ZONE");
 
 		t_largechunk* current_chunk = getFirstChunk(current_zone);
 
@@ -219,19 +218,20 @@ static void	printLarge(uint64_t* total_allocations, uint64_t* total_bytes) {
 		box_open(3, "CHUNK");
 		box_line(4, "Status: ALLOCATED");
 		box_line(4, "Size: %lu", getSize(current_chunk->size));
-		box_open(4, "DATA");
-		box_print_memory(5, (void *)align((uint64_t)current_chunk + sizeof(t_largechunk)), getSize(current_chunk->size));
-		box_close(4);
+		// box_open(4, "DATA");
+		// box_print_memory(5, (void *)align((uint64_t)current_chunk + sizeof(t_largechunk)), getSize(current_chunk->size));
+		// box_close(4);
 		box_close(3);
 		box_close(2);
 
-		zone_index++;
-		current_zone = current_zone->previous;
+		current_zone = current_zone->next;
 	}
 	box_close(1);
 }
 
 void	show_alloc_mem_ex() {
+	pthread_mutex_lock(&mallock);
+
 	box_open(0, "MALLOC");
 
 	uint64_t total_allocations = 0;
@@ -241,12 +241,16 @@ void	show_alloc_mem_ex() {
 	printSmall(&total_allocations, &total_bytes);
 	printLarge(&total_allocations, &total_bytes);
 
-	if (total_allocations == 0) {
-		ft_printf("--> NO HEAP ALLOCATIONS FOUND <--\n\n");
-		return ;
-	}
-
-	box_line(1, "%lu allocation%s", total_allocations, total_allocations == 1 ? "" : "s");
+	box_open(1, "HEAP SUMMARY");
+	box_line(2, "%lu allocation%s - %lu free%s",
+		malloc_singleton.allocations, malloc_singleton.allocations <= 1 ? "" : "s",
+		malloc_singleton.free, malloc_singleton.free <= 1 ? "" : "s");
+	box_line(2, "%lu chunk%s still in use (%lu byte%s)",
+		total_allocations, total_allocations <= 1 ? "" : "s",
+		total_bytes, total_bytes <= 1 ? "" : "s");
+	box_close(1);
 
 	box_close(0);
+
+	pthread_mutex_unlock(&mallock);
 }
