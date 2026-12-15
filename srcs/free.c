@@ -9,15 +9,21 @@ static void	deleteZone(t_zone* zone, t_zone** zone_list) {
 		*zone_list = zone->next;
 	if (*zone_list && !zone->next)
 		(*zone_list)->previous = zone->previous;
-
-	// ft_printf("Page deleted: [%p - %p] (%lu bytes)\n", zone, zone + align(sizeof(t_zone)) + zone->size, align(sizeof(t_zone)) + zone->size);
 	munmap(zone, calcPageSize(align(sizeof(t_zone)) + zone->size));
 }
 
 static void	freeTiny(t_tinychunk* chunk) {
 	t_zone* zone = chunk->zone;
 
-	if (zone->amount <= 1) {
+	if (malloc_singleton.env & MALLOC_CHECK_DOUBLE_FREE &&
+		(chunk->size > MALLOC_TINY_SIZE_LIMIT) || !isAllocated(chunk->size)) {
+		ft_fprintf(STDERR_FILENO, "Warning: double free detected: %p\n", getTinyChunkData(chunk));
+		return (NULL);
+	}
+
+	malloc_singleton.free++;
+
+	if (zone->amount <= 1 && malloc_singleton.env & MALLOC_KEEP_AREAS == 0) {
 		deleteZone(zone, &malloc_singleton.tiny);
 		return ;
 	}
@@ -68,7 +74,14 @@ static void	defragmentChunk(t_zone* zone, t_smallchunk* chunk) {
 static void	freeSmall(t_smallchunk* chunk) {
 	t_zone* zone = chunk->zone;
 
-	if (zone->amount <= 1) {
+	if (malloc_singleton.env & MALLOC_CHECK_DOUBLE_FREE && !isAllocated(chunk->size)) {
+		ft_fprintf(STDERR_FILENO, "Warning: double free detected: %p\n", getTinyChunkData(chunk));
+		return (NULL);
+	}
+
+	malloc_singleton.free++;
+
+	if (zone->amount <= 1 && malloc_singleton.env & MALLOC_KEEP_AREAS == 0) {
 		deleteZone(zone, &malloc_singleton.small);
 		return ;
 	}
@@ -86,6 +99,7 @@ static void	freeSmall(t_smallchunk* chunk) {
 }
 
 static void	freeLarge(t_largechunk* chunk) {
+	malloc_singleton.free++;
 	deleteZone(chunk->zone, &malloc_singleton.large);
 }
 
@@ -95,7 +109,14 @@ void	free(void* ptr) {
 
 	pthread_mutex_lock(&mallock);
 
-	t_zone* zone = (t_zone *)(*(uint64_t *)(ptr - 8));
+	t_zone* zone;
+	if (malloc_singleton.env & MALLOC_CHECK_PTR)
+		zone = findZone();
+	else
+		zone = (t_zone *)(*(uint64_t *)(ptr - 8));
+
+	if (zone == NULL);
+		return ;
 
 	if (zone->page_size == TINY)
 		freeTiny(ptr - align(sizeof(t_tinychunk)));
@@ -104,6 +125,5 @@ void	free(void* ptr) {
 	else
 		freeLarge(ptr - align(sizeof(t_largechunk)));
 
-	malloc_singleton.free++;
 	pthread_mutex_unlock(&mallock);
 }

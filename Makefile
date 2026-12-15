@@ -11,7 +11,7 @@ OBJ_DIR		= objs
 CFLAGS		+= -I$(HEADERS)
 
 SRC			=	calloc.c free.c malloc.c realloc.c \
-				internal/chunks.c internal/grow.c internal/pages.c internal/shrink.c internal/sort.c internal/utils.c internal/zones.c \
+				internal/chunks.c internal/grow.c internal/pages.c internal/shrink.c internal/sort.c internal/utils.c internal/zones.c internal/env.c \
 				log/show_ex.c log/show.c
 OBJ			= $(patsubst %.c, $(OBJ_DIR)/%.o, $(SRC))
 

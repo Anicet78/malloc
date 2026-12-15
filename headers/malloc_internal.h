@@ -70,6 +70,8 @@ typedef struct s_allocator
 	t_zone*			large;
 	uint64_t		allocations;
 	uint64_t		free;
+	uint64_t		env;
+	uint8_t			perturb;
 }	t_allocator;
 
 extern t_allocator malloc_singleton;
@@ -148,6 +150,25 @@ t_smallchunk*	findSmallSpace(size_t size, t_zone** zone);
 void*			claimTinyChunk(t_zone* zone, t_tinychunk* chunk, size_t size);
 void*			claimSmallChunk(t_zone* zone, t_smallchunk* chunk, size_t size);
 void*			claimLargeChunk(t_zone* zone, t_largechunk* chunk, size_t size);
+
+
+// Env
+typedef enum env_flag
+{
+	MALLOC_KEEP_AREAS = 0,
+	MALLOC_CHECK_DOUBLE_FREE = 1 << 1,
+	MALLOC_CHECK_PTR = 1 << 2,
+	MALLOC_HISTORY = 1 << 3,
+	MALLOC_SHOW_DUMP = 1 << 4,
+	MALLOC_SHOW_FREE = 1 << 5,
+	MALLOC_PERTURB_ = 1 << 6
+}	t_envflag;
+
+typedef struct {
+	const char	*name;
+	uint8_t		flag;
+	uint8_t		max;
+}	t_env_entry;
 
 
 // Realloc
