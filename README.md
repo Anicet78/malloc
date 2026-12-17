@@ -6,5 +6,5 @@ Env:
 - MALLOC_SHOW_DUMP = Show memory dump in show_extended
 - MALLOC_SHOW_FREE = Show free chunks in show_extended
 - MALLOC_PERTURB_ = Fill the freed space with this value and the allocated space with its bitwise complementary
-- Quit on error
-- Error output fd
+- MALLOC_ABORT_ON_ERROR = Quit on error
+- MALLOC_ERROR_FD = Error output fd

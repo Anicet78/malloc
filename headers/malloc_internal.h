@@ -65,13 +65,14 @@ struct s_largechunk
 
 typedef struct s_allocator
 {
-	t_zone*			tiny;
-	t_zone*			small;
-	t_zone*			large;
-	uint64_t		allocations;
-	uint64_t		free;
-	uint64_t		env;
-	uint8_t			perturb;
+	t_zone*		tiny;
+	t_zone*		small;
+	t_zone*		large;
+	uint64_t	allocations;
+	uint64_t	free;
+	uint64_t	env;
+	int32_t		error_fd;
+	uint8_t		perturb;
 }	t_allocator;
 
 extern t_allocator malloc_singleton;
@@ -161,7 +162,9 @@ typedef enum env_flag
 	MALLOC_HISTORY = 1 << 3,
 	MALLOC_SHOW_DUMP = 1 << 4,
 	MALLOC_SHOW_FREE = 1 << 5,
-	MALLOC_PERTURB_ = 1 << 6
+	MALLOC_ABORT_ON_ERROR = 1 << 6,
+	MALLOC_PERTURB_ = 1 << 7,
+	MALLOC_ERROR_FD = 1 << 8
 }	t_envflag;
 
 typedef struct {
@@ -169,6 +172,16 @@ typedef struct {
 	uint8_t		flag;
 	uint8_t		max;
 }	t_env_entry;
+
+
+// Error
+void	DoubleFreeErr(void *ptr);
+void	NotAllocatedErr(void *ptr);
+void	InvalidPtrErr(void *ptr);
+void	PtrNotFoundErr(void *ptr);
+void	InternalChunkCorrupted(void *ptr);
+
+t_zone* checkPtr(void* ptr, bool shouldBeAllocated);
 
 
 // Realloc

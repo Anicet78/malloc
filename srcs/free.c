@@ -17,8 +17,7 @@ static void	freeTiny(t_tinychunk* chunk) {
 
 	if (malloc_singleton.env & MALLOC_CHECK_DOUBLE_FREE &&
 		(chunk->size > MALLOC_TINY_SIZE_LIMIT) || !isAllocated(chunk->size)) {
-		ft_fprintf(STDERR_FILENO, "Warning: double free detected: %p\n", getTinyChunkData(chunk));
-		return (NULL);
+		return (DoubleFreeErr(getLargeChunkData(chunk)));
 	}
 
 	malloc_singleton.free++;
@@ -75,8 +74,7 @@ static void	freeSmall(t_smallchunk* chunk) {
 	t_zone* zone = chunk->zone;
 
 	if (malloc_singleton.env & MALLOC_CHECK_DOUBLE_FREE && !isAllocated(chunk->size)) {
-		ft_fprintf(STDERR_FILENO, "Warning: double free detected: %p\n", getTinyChunkData(chunk));
-		return (NULL);
+		return (DoubleFreeErr(getSmallChunkData(chunk)));
 	}
 
 	malloc_singleton.free++;
@@ -99,6 +97,10 @@ static void	freeSmall(t_smallchunk* chunk) {
 }
 
 static void	freeLarge(t_largechunk* chunk) {
+	if (malloc_singleton.env & MALLOC_CHECK_DOUBLE_FREE && !isAllocated(chunk->size)) {
+		return (DoubleFreeErr(getLargeChunkData(chunk)));
+	}
+
 	malloc_singleton.free++;
 	deleteZone(chunk->zone, &malloc_singleton.large);
 }
@@ -111,12 +113,14 @@ void	free(void* ptr) {
 
 	t_zone* zone;
 	if (malloc_singleton.env & MALLOC_CHECK_PTR)
-		zone = findZone();
+		zone = checkPtr(ptr, true);
 	else
 		zone = (t_zone *)(*(uint64_t *)(ptr - 8));
 
-	if (zone == NULL);
+	if (zone == NULL) {
+		pthread_mutex_unlock(&mallock);
 		return ;
+	}
 
 	if (zone->page_size == TINY)
 		freeTiny(ptr - align(sizeof(t_tinychunk)));

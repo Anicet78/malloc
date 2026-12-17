@@ -136,9 +136,16 @@ static void	printTiny(uint64_t* total_allocations, uint64_t* total_bytes) {
 				box_open(3, "CHUNK");
 				box_line(4, "Status: ALLOCATED");
 				box_line(4, "Size: %lu", getSize(current_chunk->size));
-				// box_open(4, "DATA");
-				// box_print_memory(5, (void *)align((uint64_t)current_chunk + sizeof(t_tinychunk)), getSize(current_chunk->size));
-				// box_close(4);
+				if (malloc_singleton.env & MALLOC_SHOW_DUMP) {
+					box_open(4, "DATA");
+					box_print_memory(5, (void *)align((uint64_t)current_chunk + sizeof(t_tinychunk)), getSize(current_chunk->size));
+					box_close(4);
+				}
+				box_close(3);
+			}
+			else if (malloc_singleton.env & MALLOC_SHOW_FREE) {
+				box_open(3, "CHUNK");
+				box_line(4, "Status: FREE");
 				box_close(3);
 			}
 			current_chunk = (t_tinychunk *)((uint64_t)current_chunk + chunk_size);
@@ -174,19 +181,23 @@ static void	printSmall(uint64_t* total_allocations, uint64_t* total_bytes) {
 		(*total_allocations) += current_zone->amount;
 
 		while (current_chunk) {
-			box_open(3, "CHUNK");
 
 			if (isAllocated(current_chunk->size)) {
+				box_open(3, "CHUNK");
 				box_line(4, "Status: ALLOCATED");
 				box_line(4, "Size: %lu", getSize(current_chunk->size));
-				// box_open(4, "DATA");
-				// box_print_memory(5, (void *)align((uint64_t)current_chunk + sizeof(t_smallchunk)), getSize(current_chunk->size));
-				// box_close(4);
+				if (malloc_singleton.env & MALLOC_SHOW_DUMP) {
+					box_open(4, "DATA");
+					box_print_memory(5, (void *)align((uint64_t)current_chunk + sizeof(t_smallchunk)), getSize(current_chunk->size));
+					box_close(4);
+				}
+				box_close(3);
 			}
-			else {
+			else if (malloc_singleton.env & MALLOC_SHOW_FREE) {
+				box_open(3, "CHUNK");
 				box_line(4, "Status: FREE");
+				box_close(3);
 			}
-			box_close(3);
 			current_chunk = current_chunk->next;
 		}
 
@@ -218,9 +229,11 @@ static void	printLarge(uint64_t* total_allocations, uint64_t* total_bytes) {
 		box_open(3, "CHUNK");
 		box_line(4, "Status: ALLOCATED");
 		box_line(4, "Size: %lu", getSize(current_chunk->size));
-		// box_open(4, "DATA");
-		// box_print_memory(5, (void *)align((uint64_t)current_chunk + sizeof(t_largechunk)), getSize(current_chunk->size));
-		// box_close(4);
+		if (malloc_singleton.env & MALLOC_SHOW_DUMP) {
+			box_open(4, "DATA");
+			box_print_memory(5, (void *)align((uint64_t)current_chunk + sizeof(t_largechunk)), getSize(current_chunk->size));
+			box_close(4);
+		}
 		box_close(3);
 		box_close(2);
 

@@ -8,8 +8,12 @@ static void config_init(void) {
 		{"MALLOC_HISTORY", MALLOC_HISTORY, 1},
 		{"MALLOC_SHOW_DUMP", MALLOC_SHOW_DUMP, 1},
 		{"MALLOC_SHOW_FREE", MALLOC_SHOW_FREE, 1},
+		{"MALLOC_ABORT_ON_ERROR", MALLOC_ABORT_ON_ERROR, 1},
 		{"MALLOC_PERTURB_", MALLOC_PERTURB_, 255},
+		{"MALLOC_ERROR_FD", MALLOC_ERROR_FD, 1024},
 	};
+
+	malloc_singleton.error_fd = STDERR_FILENO;
 
 	for (size_t i = 0; i < sizeof(env_table)/sizeof(*env_table); i++) {
 		const char *s = secure_getenv(env_table[i].name);
@@ -20,8 +24,9 @@ static void config_init(void) {
 			continue;
 		if (env_table[i].flag & MALLOC_PERTURB_)
 			malloc_singleton.perturb = v;
-		else
-			malloc_singleton.env |= env_table[i].flag;
+		else if (env_table[i].flag & MALLOC_ERROR_FD)
+			malloc_singleton.error_fd = v;
+		malloc_singleton.env |= env_table[i].flag;
 	}
 }
 
