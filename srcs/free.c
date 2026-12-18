@@ -31,6 +31,10 @@ static void	freeTiny(t_tinychunk* chunk) {
 	zone->used -= getSize(chunk->size);
 	zone->amount--;
 
+	if (malloc_singleton.env & MALLOC_PERTURB_) {
+		memset(getTinyChunkData(chunk), malloc_singleton.perturb, getSize(chunk->size));
+	}
+
 	chunk->next = zone->first_free;
 	zone->first_free = chunk;
 }
@@ -87,6 +91,10 @@ static void	freeSmall(t_smallchunk* chunk) {
 	zone->reserved -= (align(sizeof(t_smallchunk)) + align(getSize(chunk->size)));
 	zone->used -= getSize(chunk->size);
 	zone->amount--;
+
+	if (malloc_singleton.env & MALLOC_PERTURB_) {
+		memset(getTinyChunkData(chunk), malloc_singleton.perturb, getSize(chunk->size));
+	}
 
 	chunk->size = setAllocated(chunk->size, false);
 

@@ -75,6 +75,10 @@ void*	claimTinyChunk(t_zone* zone, t_tinychunk* chunk, size_t size) {
 	zone->used += size;
 	zone->amount++;
 
+	if (malloc_singleton.env & MALLOC_PERTURB_) {
+		memset(getTinyChunkData(chunk), malloc_singleton.perturb, getSize(chunk->size));
+	}
+
 	return (getTinyChunkData(chunk));
 }
 
@@ -120,6 +124,10 @@ void*	claimSmallChunk(t_zone* zone, t_smallchunk* chunk, size_t size) {
 
 	fragmentSmallChunk(zone, chunk, full_chunk_size);
 
+	if (malloc_singleton.env & MALLOC_PERTURB_) {
+		memset(getTinyChunkData(chunk), malloc_singleton.perturb, getSize(chunk->size));
+	}
+
 	return (getSmallChunkData(chunk));
 }
 
@@ -130,6 +138,10 @@ void*	claimLargeChunk(t_zone* zone, t_largechunk* chunk, size_t size) {
 	zone->reserved = zone->size;
 	zone->used = size;
 	zone->amount++;
+
+	if (malloc_singleton.env & MALLOC_PERTURB_) {
+		memset(getTinyChunkData(chunk), malloc_singleton.perturb, getSize(chunk->size));
+	}
 
 	return (getLargeChunkData(chunk));
 }
